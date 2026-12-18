@@ -1,0 +1,128 @@
+@page "/categorias"
+@using MesaDeAyuda.Models
+@using MesaDeAyuda.Services
+@inject TicketService Servicio
+
+<PageTitle>Categorías - Mesa de ayuda</PageTitle>
+
+<h1>Categorías</h1>
+
+@if (mensaje is not null)
+{
+    <div class="alerta @ClaseMensaje" role="alert">@mensaje.Mensaje</div>
+}
+
+<div class="columnas">
+    <section class="panel">
+        <h2>Listado</h2>
+        @if (falloListado)
+        {
+            <p class="vacio">No se pudo cargar el listado de categorías.</p>
+        }
+        else if (categorias.Count == 0)
+        {
+            <p class="vacio">Aún no hay categorías registradas.</p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Nombre</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in categorias)
+                    {
+                        <tr class="@(c.Id == editandoId ? "seleccionado" : "") sin-puntero">
+                            <td>@c.Id</td>
+                            <td>@c.Nombre</td>
+                            <td class="celda-acciones">
+                                <button type="button" class="secundario chico" @onclick="() => Editar(c)">Renombrar</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@(editandoId is null ? "Nueva categoría" : $"Renombrar categoría #{editandoId}")</h2>
+        <div class="formulario">
+            <label>Nombre
+                <input type="text" maxlength="50" @bind="fNombre" @bind:event="oninput" />
+            </label>
+            <div class="acciones">
+                <button type="button" class="primario" @onclick="GuardarAsync">Guardar</button>
+                @if (editandoId is not null)
+                {
+                    <button type="button" class="secundario" @onclick="CancelarEdicion">Cancelar</button>
+                }
+            </div>
+            <p class="nota">
+                Al renombrar una categoría, los tickets que la usan muestran el nombre nuevo sin perder su relación.
+            </p>
+        </div>
+    </section>
+</div>
+
+@code {
+    private List<Categoria> categorias = new();
+    private Resultado? mensaje;
+    private bool falloListado;
+
+    private int? editandoId;
+    private string fNombre = "";
+
+    private string ClaseMensaje => mensaje?.Tipo switch
+    {
+        TipoResultado.Exito => "exito",
+        TipoResultado.Invalido => "aviso",
+        _ => "error"
+    };
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        var r = await Servicio.ObtenerCategoriasAsync();
+        if (r.EsExito)
+        {
+            categorias = r.Valor!;
+            falloListado = false;
+        }
+        else
+        {
+            categorias = new List<Categoria>();
+            falloListado = true;
+            mensaje = r;
+        }
+    }
+
+    private void Editar(Categoria c)
+    {
+        mensaje = null;
+        editandoId = c.Id;
+        fNombre = c.Nombre;
+    }
+
+    private void CancelarEdicion()
+    {
+        editandoId = null;
+        fNombre = "";
+    }
+
+    private async Task GuardarAsync()
+    {
+        Resultado r = editandoId is null
+            ? await Servicio.CrearCategoriaAsync(fNombre)
+            : await Servicio.RenombrarCategoriaAsync(editandoId.Value, fNombre);
+
+        mensaje = r;
+        if (r.EsExito)
+        {
+            CancelarEdicion();
+            await CargarAsync();
+        }
+        // Si fue rechazado o falló, el formulario conserva lo escrito para corregirlo.
+    }
+}
