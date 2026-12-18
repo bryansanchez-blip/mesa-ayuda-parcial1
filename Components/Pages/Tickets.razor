@@ -14,16 +14,22 @@
 
 <div class="contadores">
     <span>Total: <strong>@conteo.Total</strong></span>
-    <span>Abiertos: <strong>@conteo.Abiertos</strong></span>
-    <span>Cerrados: <strong>@conteo.Cerrados</strong></span>
+    <span>Pendientes de resolución: <strong>@conteo.Pendientes</strong></span>
+    <span>Concluidos: <strong>@conteo.Concluidos</strong></span>
+    @foreach (var e in conteo.PorEstado)
+    {
+        <span class="por-estado">@e.Estado: <strong>@e.Cantidad</strong></span>
+    }
 </div>
 
 <section class="barra">
     <label>Estado
-        <select @bind="filtroEstado" @bind:after="CargarListadoAsync">
-            <option value="">Todos</option>
-            <option value="Abierto">Abierto</option>
-            <option value="Cerrado">Cerrado</option>
+        <select @bind="filtroEstadoId" @bind:after="CargarListadoAsync">
+            <option value="0">Todos</option>
+            @foreach (var e in estados)
+            {
+                <option value="@e.Id">@e.Nombre</option>
+            }
         </select>
     </label>
     <label>Categoría
@@ -32,6 +38,15 @@
             @foreach (var c in categorias)
             {
                 <option value="@c.Id">@c.Nombre</option>
+            }
+        </select>
+    </label>
+    <label>Responsable
+        <select @bind="filtroTecnicoId" @bind:after="CargarListadoAsync">
+            <option value="0">Todos</option>
+            @foreach (var t in tecnicos)
+            {
+                <option value="@t.Id">@TextoTecnico(t)</option>
             }
         </select>
     </label>
@@ -61,7 +76,7 @@
         {
             <table>
                 <thead>
-                    <tr><th>ID</th><th>Título</th><th>Categoría</th><th>Prioridad</th><th>Estado</th></tr>
+                    <tr><th>ID</th><th>Título</th><th>Categoría</th><th>Prioridad</th><th>Estado</th><th>Responsable</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var t in tickets)
@@ -71,7 +86,8 @@
                             <td>@t.Titulo</td>
                             <td>@t.CategoriaNombre</td>
                             <td>@t.Prioridad</td>
-                            <td><span class="etiqueta @(t.EstaCerrado ? "cerrado" : "abierto")">@t.Estado</span></td>
+                            <td><span class="etiqueta @(t.EstaCerrado ? "cerrado" : "abierto")">@t.EstadoNombre</span></td>
+                            <td>@t.Responsable</td>
                         </tr>
                     }
                 </tbody>
@@ -79,7 +95,7 @@
         }
     </section>
 
-   <section class="panel">
+    <section class="panel">
         @if (mostrandoFormulario)
         {
             <h2>@(editandoId is null ? "Nuevo ticket" : $"Editar ticket #{editandoId}")</h2>
@@ -87,11 +103,11 @@
                 <label>Título
                     <input type="text" maxlength="100" @bind="fTitulo" @bind:event="oninput" />
                 </label>
-               <label>Descripción
-            <textarea rows="4" @bind="fDescripcion" @bind:event="oninput"></textarea>
-            <small>@fDescripcion.Length / @Ticket.LongitudMaximaDescripcion caracteres</small>
-        </label>
-        <label>Categoría
+                <label>Descripción
+                    <textarea rows="4" @bind="fDescripcion" @bind:event="oninput"></textarea>
+                    <small>@fDescripcion.Length / @Ticket.LongitudMaximaDescripcion caracteres</small>
+                </label>
+                <label>Categoría
                     <select @bind="fCategoriaId">
                         <option value="0">Seleccione...</option>
                         @foreach (var c in categorias)
@@ -123,10 +139,16 @@
                 <dt>Descripción</dt><dd>@detalle.Descripcion</dd>
                 <dt>Categoría</dt><dd>@detalle.CategoriaNombre</dd>
                 <dt>Prioridad</dt><dd>@detalle.Prioridad</dd>
-                <dt>Estado</dt><dd>@detalle.Estado</dd>
+                <dt>Estado</dt><dd>@detalle.EstadoNombre</dd>
+                <dt>Responsable</dt><dd>@detalle.Responsable</dd>
+                <dt>Creado</dt><dd>@Fecha(detalle.FechaCreacion)</dd>
+                @if (detalle.FechaCierre is not null)
+                {
+                    <dt>Cierre</dt><dd>@Fecha(detalle.FechaCierre.Value)</dd>
+                }
             </dl>
 
-            if (confirmandoEliminar)
+            @if (confirmandoEliminar)
             {
                 <div class="confirmacion">
                     <p>¿Eliminar el ticket #@detalle.Id? Esta acción no se puede deshacer.</p>
@@ -138,10 +160,112 @@
             {
                 <div class="acciones">
                     <button type="button" class="secundario" @onclick="EditarTicket" disabled="@detalle.EstaCerrado">Editar</button>
-                    <button type="button" class="secundario" @onclick="CerrarTicketAsync" disabled="@detalle.EstaCerrado">Cerrar ticket</button>
                     <button type="button" class="peligro" @onclick="PedirConfirmacionEliminar">Eliminar</button>
                 </div>
             }
+
+            <div class="subpanel">
+                <h3>Responsable</h3>
+                @if (detalle.EstaCerrado)
+                {
+                    <p class="vacio">Un ticket cerrado debe reabrirse antes de cambiar su responsable.</p>
+                }
+                else
+                {
+                    <div class="fila">
+                        <select @bind="tecnicoAsignarId">
+                            <option value="0">Seleccione un técnico activo...</option>
+                            @foreach (var t in tecnicos.Where(x => x.Activo))
+                            {
+                                <option value="@t.Id">@TextoTecnico(t)</option>
+                            }
+                        </select>
+                        <button type="button" class="secundario" @onclick="AsignarAsync" disabled="@(tecnicoAsignarId == 0)">
+                            @(detalle.TieneResponsable ? "Cambiar" : "Asignar")
+                        </button>
+                        <button type="button" class="secundario" @onclick="RetirarResponsableAsync" disabled="@(!detalle.TieneResponsable)">Retirar</button>
+                    </div>
+                }
+            </div>
+
+            <div class="subpanel">
+                <h3>Estado</h3>
+                @if (detalle.EstaCerrado)
+                {
+                    <label>Motivo de la reapertura
+                        <textarea rows="2" maxlength="500" @bind="motivo" @bind:event="oninput"></textarea>
+                    </label>
+                    <div class="acciones">
+                        <button type="button" class="primario" @onclick="ReabrirAsync">Reabrir ticket</button>
+                    </div>
+                }
+                else
+                {
+                    <label>Nuevo estado
+                        <select @bind="nuevoEstadoId">
+                            <option value="0">Seleccione...</option>
+                            @foreach (var e in estados.Where(x => !x.EsFinal && x.Id != detalle.EstadoId))
+                            {
+                                <option value="@e.Id">@e.Nombre</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Motivo del cambio (al cerrar, explique la resolución)
+                        <textarea rows="2" maxlength="500" @bind="motivo" @bind:event="oninput"></textarea>
+                    </label>
+                    <div class="acciones">
+                        <button type="button" class="secundario" @onclick="CambiarEstadoAsync">Cambiar estado</button>
+                        <button type="button" class="primario" @onclick="CerrarAsync">Cerrar con resolución</button>
+                    </div>
+                }
+            </div>
+
+            <div class="subpanel">
+                <h3>Historial de estados</h3>
+                @if (cambios.Count == 0)
+                {
+                    <p class="vacio">Este ticket todavía no tiene cambios de estado.</p>
+                }
+                else
+                {
+                    <ul class="lista-seguimiento">
+                        @foreach (var c in cambios)
+                        {
+                            <li>
+                                <span class="tipo">@c.EstadoAnterior → @c.EstadoNuevo</span>
+                                <small>@Fecha(c.Fecha)</small>
+                                @c.Motivo
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <div class="subpanel">
+                <h3>Comentarios</h3>
+                @if (comentarios.Count == 0)
+                {
+                    <p class="vacio">Este ticket todavía no tiene comentarios.</p>
+                }
+                else
+                {
+                    <ul class="lista-seguimiento">
+                        @foreach (var c in comentarios)
+                        {
+                            <li>
+                                <small>@Fecha(c.Fecha)</small>
+                                @c.Texto
+                            </li>
+                        }
+                    </ul>
+                }
+                <label>Nuevo comentario
+                    <textarea rows="2" maxlength="1000" @bind="textoComentario" @bind:event="oninput"></textarea>
+                </label>
+                <div class="acciones">
+                    <button type="button" class="secundario" @onclick="AgregarComentarioAsync">Agregar comentario</button>
+                </div>
+            </div>
         }
         else
         {
@@ -153,26 +277,36 @@
 @code {
     private List<Ticket> tickets = new();
     private List<Categoria> categorias = new();
-    private ConteoTickets conteo = new(0, 0, 0);
+    private List<Estado> estados = new();
+    private List<Tecnico> tecnicos = new();
+    private ConteoTickets conteo = new(0, 0, 0, new List<ConteoEstado>());
     private Ticket? detalle;
+    private List<CambioEstado> cambios = new();
+    private List<Comentario> comentarios = new();
     private Resultado? mensaje;
     private bool falloListado;
 
-    // Filtros
-    private string filtroEstado = "";
-    private int filtroCategoriaId = 0;
+    // Filtros (0 = sin filtrar)
+    private int filtroEstadoId;
+    private int filtroCategoriaId;
+    private int filtroTecnicoId;
 
     // Formulario (crear / editar)
     private bool mostrandoFormulario;
     private int? editandoId;
     private string fTitulo = "";
     private string fDescripcion = "";
-    private int fCategoriaId = 0;
+    private int fCategoriaId;
     private string fPrioridad = "";
 
+    // Acciones del detalle
+    private int tecnicoAsignarId;
+    private int nuevoEstadoId;
+    private string motivo = "";
+    private string textoComentario = "";
     private bool confirmandoEliminar;
 
-    private bool HayFiltro => filtroEstado != "" || filtroCategoriaId > 0;
+    private bool HayFiltro => filtroEstadoId > 0 || filtroCategoriaId > 0 || filtroTecnicoId > 0;
 
     private string ClaseMensaje => mensaje?.Tipo switch
     {
@@ -181,37 +315,48 @@
         _ => "error"
     };
 
+    private static string Fecha(DateTime fecha) => fecha.ToString("dd/MM/yyyy HH:mm");
+
+    // Dos técnicos pueden llamarse igual: se distinguen por la especialidad.
+    private static string TextoTecnico(Tecnico t) =>
+        $"{t.Nombre} ({t.Especialidad}){(t.Activo ? "" : " - inactivo")}";
+
     protected override async Task OnInitializedAsync()
     {
-        var r = await Servicio.ObtenerCategoriasAsync();
-        if (r.EsExito) categorias = r.Valor!;
-        else mensaje = r;
-
+        await CargarCatalogosAsync();
         await RecargarTodoAsync();
     }
 
-    // Vuelve a leer de la base: cantidades (siempre del conjunto completo), listado (con filtro) y detalle.
+    private async Task CargarCatalogosAsync()
+    {
+        var rCategorias = await Servicio.ObtenerCategoriasAsync();
+        if (rCategorias.EsExito) categorias = rCategorias.Valor!; else mensaje = rCategorias;
+
+        var rEstados = await Servicio.ObtenerEstadosAsync();
+        if (rEstados.EsExito) estados = rEstados.Valor!; else mensaje = rEstados;
+
+        var rTecnicos = await Servicio.ObtenerTecnicosAsync();
+        if (rTecnicos.EsExito) tecnicos = rTecnicos.Valor!; else mensaje = rTecnicos;
+    }
+
+    // Vuelve a leer de la base: cantidades (siempre del conjunto completo), listado (con filtros) y detalle.
     private async Task RecargarTodoAsync()
     {
         var rConteo = await Servicio.ContarAsync();
-        if (rConteo.EsExito) conteo = rConteo.Valor!;
-        else mensaje = rConteo;
+        if (rConteo.EsExito) conteo = rConteo.Valor!; else mensaje = rConteo;
 
         await CargarListadoAsync();
 
         if (detalle is not null)
-        {
-            var rDetalle = await Servicio.ObtenerAsync(detalle.Id);
-            detalle = rDetalle.EsExito ? rDetalle.Valor : null;
-        }
+            await CargarDetalleAsync(detalle.Id);
     }
 
     private async Task CargarListadoAsync()
     {
-        EstadoTicket? estado = Enum.TryParse<EstadoTicket>(filtroEstado, out var e) ? e : null;
-        int? categoriaId = filtroCategoriaId > 0 ? filtroCategoriaId : null;
-
-        var r = await Servicio.ListarAsync(estado, categoriaId);
+        var r = await Servicio.ListarAsync(
+            filtroEstadoId > 0 ? filtroEstadoId : (int?)null,
+            filtroCategoriaId > 0 ? filtroCategoriaId : (int?)null,
+            filtroTecnicoId > 0 ? filtroTecnicoId : (int?)null);
         if (r.EsExito)
         {
             tickets = r.Valor!;
@@ -225,10 +370,32 @@
         }
     }
 
+    // Carga el ticket seleccionado con su historial y sus comentarios.
+    private async Task CargarDetalleAsync(int id)
+    {
+        var rTicket = await Servicio.ObtenerAsync(id);
+        if (!rTicket.EsExito)
+        {
+            mensaje = rTicket;
+            detalle = null;
+            cambios = new List<CambioEstado>();
+            comentarios = new List<Comentario>();
+            return;
+        }
+        detalle = rTicket.Valor;
+
+        var rCambios = await Servicio.ObtenerCambiosAsync(id);
+        if (rCambios.EsExito) cambios = rCambios.Valor!; else mensaje = rCambios;
+
+        var rComentarios = await Servicio.ObtenerComentariosAsync(id);
+        if (rComentarios.EsExito) comentarios = rComentarios.Valor!; else mensaje = rComentarios;
+    }
+
     private async Task QuitarFiltrosAsync()
     {
-        filtroEstado = "";
+        filtroEstadoId = 0;
         filtroCategoriaId = 0;
+        filtroTecnicoId = 0;
         await CargarListadoAsync();
     }
 
@@ -236,17 +403,18 @@
     {
         mostrandoFormulario = false;
         confirmandoEliminar = false;
-        var r = await Servicio.ObtenerAsync(id);
-        if (r.EsExito)
-        {
-            detalle = r.Valor;
-            mensaje = null;
-        }
-        else
-        {
-            mensaje = r;
-            await RecargarTodoAsync();
-        }
+        LimpiarAcciones();
+        mensaje = null;
+        await CargarDetalleAsync(id);
+        if (detalle is null) await RecargarTodoAsync();
+    }
+
+    private void LimpiarAcciones()
+    {
+        tecnicoAsignarId = 0;
+        nuevoEstadoId = 0;
+        motivo = "";
+        textoComentario = "";
     }
 
     private void NuevoTicket()
@@ -295,10 +463,50 @@
         // Si fue rechazado o falló, el formulario queda abierto con lo escrito para corregirlo.
     }
 
-    private async Task CerrarTicketAsync()
+    private async Task AsignarAsync()
     {
         if (detalle is null) return;
-        mensaje = await Servicio.CerrarAsync(detalle.Id);
+        mensaje = await Servicio.AsignarAsync(detalle.Id, tecnicoAsignarId > 0 ? tecnicoAsignarId : (int?)null);
+        if (mensaje.EsExito) tecnicoAsignarId = 0;
+        await RecargarTodoAsync();
+    }
+
+    private async Task RetirarResponsableAsync()
+    {
+        if (detalle is null) return;
+        mensaje = await Servicio.AsignarAsync(detalle.Id, null);
+        await RecargarTodoAsync();
+    }
+
+    private async Task CambiarEstadoAsync()
+    {
+        if (detalle is null) return;
+        mensaje = await Servicio.CambiarEstadoAsync(detalle.Id, nuevoEstadoId, motivo);
+        if (mensaje.EsExito) { nuevoEstadoId = 0; motivo = ""; }
+        await RecargarTodoAsync();
+    }
+
+    private async Task CerrarAsync()
+    {
+        if (detalle is null) return;
+        mensaje = await Servicio.CerrarAsync(detalle.Id, motivo);
+        if (mensaje.EsExito) { nuevoEstadoId = 0; motivo = ""; }
+        await RecargarTodoAsync();
+    }
+
+    private async Task ReabrirAsync()
+    {
+        if (detalle is null) return;
+        mensaje = await Servicio.ReabrirAsync(detalle.Id, motivo);
+        if (mensaje.EsExito) motivo = "";
+        await RecargarTodoAsync();
+    }
+
+    private async Task AgregarComentarioAsync()
+    {
+        if (detalle is null) return;
+        mensaje = await Servicio.AgregarComentarioAsync(detalle.Id, textoComentario);
+        if (mensaje.EsExito) textoComentario = "";
         await RecargarTodoAsync();
     }
 
@@ -312,7 +520,12 @@
         int id = detalle.Id;
         confirmandoEliminar = false;
         mensaje = await Servicio.EliminarAsync(id);
-        if (mensaje.EsExito) detalle = null;
+        if (mensaje.EsExito)
+        {
+            detalle = null;
+            cambios = new List<CambioEstado>();
+            comentarios = new List<Comentario>();
+        }
         await RecargarTodoAsync();
     }
 }
