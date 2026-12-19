@@ -115,9 +115,12 @@ Diagrama, relaciones, cardinalidades, decisiones y consultas de ejemplo en [`doc
 - Cambio de estado e historial dentro de una transacción.
 
 ### A partir de la retroalimentación anterior
-> **[COMPLETAR ANTES DE ENTREGAR]** Anotar aquí, uno por uno, los puntos de la retroalimentación del Hito 2 y cómo se corrigieron en esta versión.
+* **Observación 1:** Faltaba documentar las cardinalidades y la justificación del diseño de la base de datos.
+  * **Mejora aplicada:** Se agregó el diagrama ER en `docs/diagrama-bd.png` / `.svg` y la justificación completa en `docs/diseno-bd.md`.
+* **Observación 2:** Se pidió mejorar el manejo de errores y validaciones cuando no hay coincidencias o falla la conexión.
+  * **Mejora aplicada:** Se diferenciaron los mensajes de aviso (sin coincidencias vs. error de conexión a MySQL) y se agregaron validaciones en los formularios y filtros de reportes.## 
 
-## Limitaciones conocidas
+Limitaciones conocidas
 - No hay autenticación de usuarios ni registro de quién hizo cada cambio o comentario.
 - Solo se conserva el responsable **actual**; no hay historial de reasignaciones.
 - Los comentarios no se editan ni se eliminan, y las categorías no se eliminan (no se requiere).
