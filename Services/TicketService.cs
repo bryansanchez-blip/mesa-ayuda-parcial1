@@ -287,6 +287,41 @@ public class TicketService
         return null;
     }
 
+    // ================================================================== Reportes
+
+    /// <summary>Reporte 1: carga de trabajo (tickets pendientes) por técnico, filtrable por prioridad y categoría.</summary>
+    public Task<Resultado<InformeCarga>> GenerarReporteCargaAsync(string? prioridad, int? categoriaId) =>
+        EjecutarConValorAsync(async () =>
+        {
+            string? prioridadValida = null;
+            if (!string.IsNullOrWhiteSpace(prioridad))
+            {
+                prioridadValida = Ticket.PrioridadesPermitidas
+                    .FirstOrDefault(p => p.Equals(prioridad.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (prioridadValida is null)
+                    return Resultado<InformeCarga>.Rechazado("Prioridad no permitida. Debe ser: Baja, Media o Alta.");
+            }
+
+            var filas = await _repositorio.ObtenerCargaPorTecnicoAsync(prioridadValida, categoriaId);
+            var detalle = await _repositorio.ObtenerPendientesAsync(prioridadValida, categoriaId);
+            return Resultado<InformeCarga>.Correcto(new InformeCarga(filas, detalle));
+        });
+
+    /// <summary>Reporte 2: tickets, cierres y reaperturas por categoría, filtrable por periodo (fecha de creación) y categoría.</summary>
+    public Task<Resultado<InformeResolucion>> GenerarReporteResolucionAsync(DateTime? desde, DateTime? hasta, int? categoriaId) =>
+        EjecutarConValorAsync(async () =>
+        {
+            if (desde is not null && hasta is not null && desde.Value.Date > hasta.Value.Date)
+                return Resultado<InformeResolucion>.Rechazado("La fecha inicial no puede ser posterior a la fecha final.");
+
+            DateTime? desdeDia = desde?.Date;
+            DateTime? hastaExclusivo = hasta?.Date.AddDays(1); // el día final se incluye completo
+
+            var filas = await _repositorio.ObtenerResolucionPorCategoriaAsync(desdeDia, hastaExclusivo, categoriaId);
+            var detalle = await _repositorio.ObtenerTicketsDelPeriodoAsync(desdeDia, hastaExclusivo, categoriaId);
+            return Resultado<InformeResolucion>.Correcto(new InformeResolucion(filas, detalle));
+        });
+
     // ================================================================== Manejo de errores
 
     // Regla rechazada por el modelo => Invalido (el usuario corrige). Cualquier otra excepción => Fallo.

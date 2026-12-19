@@ -1,0 +1,46 @@
+@page "/reportes"
+
+<PageTitle>Reportes - Mesa de ayuda</PageTitle>
+
+<h1>Reportes</h1>
+
+<p class="nota">
+    Cada reporte se calcula con los datos guardados en la base y se puede filtrar. Para obtener el PDF pulse
+    «Descargar PDF»: se abre el diálogo de impresión del navegador y allí elija «Guardar como PDF».
+</p>
+
+<div class="columnas igual">
+    <section class="panel">
+        <h2>Carga de trabajo por técnico</h2>
+        <dl class="detalle ancho">
+            <dt>Pregunta</dt>
+            <dd>¿Cuántos tickets pendientes de resolución tiene cada técnico y cómo se reparten por prioridad?</dd>
+            <dt>Quién lo usa</dt>
+            <dd>La persona responsable de la mesa de ayuda.</dd>
+            <dt>Decisión</dt>
+            <dd>A qué técnico conviene asignar el próximo ticket y cuántos tickets siguen sin responsable.</dd>
+            <dt>Filtros</dt>
+            <dd>Prioridad y categoría.</dd>
+        </dl>
+        <div class="acciones">
+            <a class="boton" href="reportes/carga-tecnicos">Abrir reporte</a>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Resolución por categoría</h2>
+        <dl class="detalle ancho">
+            <dt>Pregunta</dt>
+            <dd>¿En qué categorías se concentran los tickets de un periodo, cuántos se cerraron, cuántos se reabrieron y cuánto tarda en resolverse cada categoría?</dd>
+            <dt>Quién lo usa</dt>
+            <dd>La persona responsable de la mesa de ayuda.</dd>
+            <dt>Decisión</dt>
+            <dd>Dónde reforzar el servicio y qué categorías tienen soluciones que no se sostienen (reaperturas).</dd>
+            <dt>Filtros</dt>
+            <dd>Periodo (fecha de creación) y categoría.</dd>
+        </dl>
+        <div class="acciones">
+            <a class="boton" href="reportes/resolucion-categorias">Abrir reporte</a>
+        </div>
+    </section>
+</div>
