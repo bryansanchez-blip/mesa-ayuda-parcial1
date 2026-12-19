@@ -1,0 +1,146 @@
+@page "/tecnicos"
+@using MesaDeAyuda.Models
+@using MesaDeAyuda.Services
+@inject TicketService Servicio
+
+<PageTitle>Técnicos - Mesa de ayuda</PageTitle>
+
+<h1>Técnicos</h1>
+
+@if (mensaje is not null)
+{
+    <div class="alerta @ClaseMensaje" role="alert">@mensaje.Mensaje</div>
+}
+
+<div class="columnas">
+    <section class="panel">
+        <h2>Listado</h2>
+        @if (falloListado)
+        {
+            <p class="vacio">No se pudo cargar el listado de técnicos.</p>
+        }
+        else if (tecnicos.Count == 0)
+        {
+            <p class="vacio">Aún no hay técnicos registrados.</p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Nombre</th><th>Especialidad</th><th>Condición</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in tecnicos)
+                    {
+                        <tr class="@(t.Id == editandoId ? "seleccionado" : "") sin-puntero">
+                            <td>@t.Id</td>
+                            <td>@t.Nombre</td>
+                            <td>@t.Especialidad</td>
+                            <td><span class="etiqueta @(t.Activo ? "abierto" : "cerrado")">@(t.Activo ? "Activo" : "Inactivo")</span></td>
+                            <td class="celda-acciones">
+                                <button type="button" class="secundario chico" @onclick="() => Editar(t)">Editar</button>
+                                <button type="button" class="secundario chico" @onclick="() => CambiarActivoAsync(t)">
+                                    @(t.Activo ? "Desactivar" : "Activar")
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@(editandoId is null ? "Nuevo técnico" : $"Editar técnico #{editandoId}")</h2>
+        <div class="formulario">
+            <label>Nombre
+                <input type="text" maxlength="80" @bind="fNombre" @bind:event="oninput" />
+            </label>
+            <label>Especialidad
+                <input type="text" maxlength="60" @bind="fEspecialidad" @bind:event="oninput" />
+            </label>
+            <div class="acciones">
+                <button type="button" class="primario" @onclick="GuardarAsync">Guardar</button>
+                @if (editandoId is not null)
+                {
+                    <button type="button" class="secundario" @onclick="CancelarEdicion">Cancelar</button>
+                }
+            </div>
+            <p class="nota">
+                Un técnico inactivo conserva los tickets que ya tiene, pero no puede recibir nuevas asignaciones.
+                Dos técnicos pueden llamarse igual: se distinguen por su ID.
+            </p>
+        </div>
+    </section>
+</div>
+
+@code {
+    private List<Tecnico> tecnicos = new();
+    private Resultado? mensaje;
+    private bool falloListado;
+
+    private int? editandoId;
+    private string fNombre = "";
+    private string fEspecialidad = "";
+
+    private string ClaseMensaje => mensaje?.Tipo switch
+    {
+        TipoResultado.Exito => "exito",
+        TipoResultado.Invalido => "aviso",
+        _ => "error"
+    };
+
+    protected override async Task OnInitializedAsync() => await CargarAsync();
+
+    private async Task CargarAsync()
+    {
+        var r = await Servicio.ObtenerTecnicosAsync();
+        if (r.EsExito)
+        {
+            tecnicos = r.Valor!;
+            falloListado = false;
+        }
+        else
+        {
+            tecnicos = new List<Tecnico>();
+            falloListado = true;
+            mensaje = r;
+        }
+    }
+
+    private void Editar(Tecnico t)
+    {
+        mensaje = null;
+        editandoId = t.Id;
+        fNombre = t.Nombre;
+        fEspecialidad = t.Especialidad;
+    }
+
+    private void CancelarEdicion()
+    {
+        editandoId = null;
+        fNombre = "";
+        fEspecialidad = "";
+    }
+
+    private async Task GuardarAsync()
+    {
+        Resultado r = editandoId is null
+            ? await Servicio.CrearTecnicoAsync(fNombre, fEspecialidad)
+            : await Servicio.ActualizarTecnicoAsync(editandoId.Value, fNombre, fEspecialidad);
+
+        mensaje = r;
+        if (r.EsExito)
+        {
+            CancelarEdicion();
+            await CargarAsync();
+        }
+        // Si fue rechazado o falló, el formulario conserva lo escrito para corregirlo.
+    }
+
+    private async Task CambiarActivoAsync(Tecnico t)
+    {
+        mensaje = await Servicio.CambiarActivoTecnicoAsync(t.Id, !t.Activo);
+        await CargarAsync();
+    }
+}
