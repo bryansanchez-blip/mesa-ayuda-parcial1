@@ -1,0 +1,165 @@
+@page "/reportes/resolucion-categorias"
+@using Microsoft.JSInterop
+@using MesaDeAyuda.Models
+@using MesaDeAyuda.Services
+@inject TicketService Servicio
+@inject IJSRuntime JS
+
+<PageTitle>Resolución por categoría - Mesa de ayuda</PageTitle>
+
+<div class="reporte">
+    <p class="no-imprimir"><a href="reportes">← Reportes</a></p>
+
+    <h1>Reporte: resolución por categoría</h1>
+
+    <section class="barra no-imprimir">
+        <label>Creados desde
+            <input type="date" @bind="fDesde" @bind:after="GenerarAsync" />
+        </label>
+        <label>Creados hasta
+            <input type="date" @bind="fHasta" @bind:after="GenerarAsync" />
+        </label>
+        <label>Categoría
+            <select @bind="filtroCategoriaId" @bind:after="GenerarAsync">
+                <option value="0">Todas</option>
+                @foreach (var c in categorias)
+                {
+                    <option value="@c.Id">@c.Nombre</option>
+                }
+            </select>
+        </label>
+        <button type="button" class="secundario" @onclick="QuitarFiltrosAsync"
+                disabled="@(fDesde is null && fHasta is null && filtroCategoriaId == 0)">Quitar filtros</button>
+        <button type="button" class="primario" @onclick="DescargarPdfAsync" disabled="@(reporte is null)">Descargar PDF</button>
+    </section>
+
+    <p class="criterio">
+        <strong>Criterio aplicado:</strong> @criterio
+        <span class="generado">Generado el @generado.ToString("dd/MM/yyyy HH:mm")</span>
+    </p>
+
+    @if (error is not null)
+    {
+        <div class="alerta @(error.Tipo == TipoResultado.Invalido ? "aviso" : "error")" role="alert">@error.Mensaje</div>
+    }
+    else if (reporte is not null && reporte.Detalle.Count == 0)
+    {
+        <div class="alerta aviso" role="status">No hay tickets creados que coincidan con el periodo y la categoría seleccionados.</div>
+    }
+    else if (reporte is not null)
+    {
+        <h2>Resumen por categoría</h2>
+        <table class="tabla-reporte">
+            <thead>
+                <tr>
+                    <th>Categoría</th><th class="num">Creados</th><th class="num">Pendientes</th>
+                    <th class="num">Cerrados</th><th class="num">Reaperturas</th><th class="num">Días promedio de resolución</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in reporte.Filas)
+                {
+                    <tr>
+                        <td>@f.Categoria</td>
+                        <td class="num">@f.Creados</td>
+                        <td class="num">@f.Pendientes</td>
+                        <td class="num">@f.Cerrados</td>
+                        <td class="num">@f.Reaperturas</td>
+                        <td class="num">@Dias(f.DiasPromedio)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th>Total general</th>
+                    <th class="num">@reporte.TotalCreados</th>
+                    <th class="num">@reporte.TotalPendientes</th>
+                    <th class="num">@reporte.TotalCerrados</th>
+                    <th class="num">@reporte.TotalReaperturas</th>
+                    <th class="num">@Dias(reporte.DiasPromedioGeneral)</th>
+                </tr>
+            </tfoot>
+        </table>
+
+        <h2 class="espacio">Detalle: tickets del periodo (@reporte.Detalle.Count)</h2>
+        <table class="tabla-reporte">
+            <thead>
+                <tr>
+                    <th>ID</th><th>Título</th><th>Categoría</th><th>Prioridad</th><th>Estado</th>
+                    <th>Creado</th><th>Cierre</th><th class="num">Reaperturas</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in reporte.Detalle)
+                {
+                    <tr>
+                        <td>@t.Id</td>
+                        <td>@t.Titulo</td>
+                        <td>@t.Categoria</td>
+                        <td>@t.Prioridad</td>
+                        <td>@t.Estado</td>
+                        <td>@t.Creado.ToString("dd/MM/yyyy")</td>
+                        <td>@(t.Cierre is null ? "-" : t.Cierre.Value.ToString("dd/MM/yyyy"))</td>
+                        <td class="num">@t.Reaperturas</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<Categoria> categorias = new();
+    private InformeResolucion? reporte;
+    private Resultado? error;
+
+    private DateTime? fDesde;
+    private DateTime? fHasta;
+    private int filtroCategoriaId;
+
+    private string criterio = "";
+    private DateTime generado = DateTime.Now;
+
+    private static string Dias(double? dias) => dias is null ? "-" : dias.Value.ToString("0.0");
+
+    protected override async Task OnInitializedAsync()
+    {
+        var rCategorias = await Servicio.ObtenerCategoriasAsync();
+        if (rCategorias.EsExito) categorias = rCategorias.Valor!;
+        await GenerarAsync();
+    }
+
+    private async Task GenerarAsync()
+    {
+        var r = await Servicio.GenerarReporteResolucionAsync(
+            fDesde, fHasta, filtroCategoriaId > 0 ? filtroCategoriaId : (int?)null);
+
+        generado = DateTime.Now;
+        string periodo = fDesde is null && fHasta is null
+            ? "todos los tickets"
+            : $"del {(fDesde is null ? "inicio" : fDesde.Value.ToString("dd/MM/yyyy"))} al {(fHasta is null ? "día de hoy" : fHasta.Value.ToString("dd/MM/yyyy"))}";
+        criterio = $"Tickets creados {periodo} · " +
+                   $"Categoría: {(filtroCategoriaId > 0 ? categorias.FirstOrDefault(c => c.Id == filtroCategoriaId)?.Nombre : "todas")}";
+
+        if (r.EsExito)
+        {
+            reporte = r.Valor;
+            error = null;
+        }
+        else
+        {
+            reporte = null; // un error al obtener los datos NO se presenta como "sin coincidencias"
+            error = r;
+        }
+    }
+
+    private async Task QuitarFiltrosAsync()
+    {
+        fDesde = null;
+        fHasta = null;
+        filtroCategoriaId = 0;
+        await GenerarAsync();
+    }
+
+    private async Task DescargarPdfAsync() => await JS.InvokeVoidAsync("print");
+}

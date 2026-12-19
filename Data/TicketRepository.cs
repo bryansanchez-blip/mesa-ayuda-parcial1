@@ -390,6 +390,154 @@ public class TicketRepository
         return await comando.ExecuteNonQueryAsync();
     }
 
+    // ------------------------------------------------------------------ Reportes
+    // Todos los reportes se calculan en la base con consultas parametrizadas sobre los datos guardados.
+
+    private static object Valor(DateTime? valor) => valor.HasValue ? (object)valor.Value : DBNull.Value;
+    private static object Valor(string? valor) => valor is null ? DBNull.Value : (object)valor;
+
+    /// <summary>
+    /// Reporte 1 (resumen): tickets pendientes de resolución por técnico, con desglose por prioridad.
+    /// Incluye técnicos sin tickets y una fila final "Sin asignar". Los filtros null no filtran.
+    /// </summary>
+    public async Task<List<FilaCarga>> ObtenerCargaPorTecnicoAsync(string? prioridad, int? categoriaId)
+    {
+        var lista = new List<FilaCarga>();
+        await using var conexion = await AbrirConexionAsync();
+
+        await using (var comando = new MySqlCommand(
+            @"SELECT te.id, te.nombre, te.especialidad, te.activo,
+                     COUNT(t.id) AS pendientes,
+                     COUNT(CASE WHEN t.prioridad = 'Alta'  THEN 1 END),
+                     COUNT(CASE WHEN t.prioridad = 'Media' THEN 1 END),
+                     COUNT(CASE WHEN t.prioridad = 'Baja'  THEN 1 END)
+              FROM tecnicos te
+              LEFT JOIN tickets t ON t.tecnico_id = te.id
+                   AND t.estado_id IN (SELECT id FROM estados WHERE es_final = 0)
+                   AND (@prioridad IS NULL OR t.prioridad = @prioridad)
+                   AND (@categoriaId IS NULL OR t.categoria_id = @categoriaId)
+              GROUP BY te.id, te.nombre, te.especialidad, te.activo
+              ORDER BY te.activo DESC, pendientes, te.nombre, te.id", conexion))
+        {
+            comando.Parameters.AddWithValue("@prioridad", Valor(prioridad));
+            comando.Parameters.AddWithValue("@categoriaId", Valor(categoriaId));
+            await using var lector = await comando.ExecuteReaderAsync();
+            while (await lector.ReadAsync())
+                lista.Add(new FilaCarga(lector.GetInt32(0), lector.GetString(1), lector.GetString(2),
+                    lector.GetBoolean(3), Convert.ToInt32(lector.GetValue(4)), Convert.ToInt32(lector.GetValue(5)),
+                    Convert.ToInt32(lector.GetValue(6)), Convert.ToInt32(lector.GetValue(7))));
+        }
+
+        await using (var sinAsignar = new MySqlCommand(
+            @"SELECT COUNT(t.id),
+                     COUNT(CASE WHEN t.prioridad = 'Alta'  THEN 1 END),
+                     COUNT(CASE WHEN t.prioridad = 'Media' THEN 1 END),
+                     COUNT(CASE WHEN t.prioridad = 'Baja'  THEN 1 END)
+              FROM tickets t
+              WHERE t.tecnico_id IS NULL
+                AND t.estado_id IN (SELECT id FROM estados WHERE es_final = 0)
+                AND (@prioridad IS NULL OR t.prioridad = @prioridad)
+                AND (@categoriaId IS NULL OR t.categoria_id = @categoriaId)", conexion))
+        {
+            sinAsignar.Parameters.AddWithValue("@prioridad", Valor(prioridad));
+            sinAsignar.Parameters.AddWithValue("@categoriaId", Valor(categoriaId));
+            await using var lector = await sinAsignar.ExecuteReaderAsync();
+            await lector.ReadAsync();
+            lista.Add(new FilaCarga(null, "Sin asignar", "-", null, Convert.ToInt32(lector.GetValue(0)),
+                Convert.ToInt32(lector.GetValue(1)), Convert.ToInt32(lector.GetValue(2)), Convert.ToInt32(lector.GetValue(3))));
+        }
+        return lista;
+    }
+
+    /// <summary>Reporte 1 (detalle): los tickets pendientes de resolución que cumplen el filtro, de mayor a menor prioridad.</summary>
+    public async Task<List<Ticket>> ObtenerPendientesAsync(string? prioridad, int? categoriaId)
+    {
+        var lista = new List<Ticket>();
+        await using var conexion = await AbrirConexionAsync();
+        await using var comando = new MySqlCommand(
+            SelectTickets + @" WHERE e.es_final = 0
+                               AND (@prioridad IS NULL OR t.prioridad = @prioridad)
+                               AND (@categoriaId IS NULL OR t.categoria_id = @categoriaId)
+                               ORDER BY FIELD(t.prioridad, 'Alta', 'Media', 'Baja'), t.fecha_creacion, t.id", conexion);
+        comando.Parameters.AddWithValue("@prioridad", Valor(prioridad));
+        comando.Parameters.AddWithValue("@categoriaId", Valor(categoriaId));
+        await using var lector = await comando.ExecuteReaderAsync();
+        while (await lector.ReadAsync())
+            lista.Add(Mapear(lector));
+        return lista;
+    }
+
+    /// <summary>
+    /// Reporte 2 (resumen): por categoría, tickets creados en el periodo, pendientes, cerrados, reaperturas
+    /// y tiempo promedio de resolución en días (solo tickets con cierre vigente). hastaExclusivo es el día
+    /// siguiente al último día incluido. Una reapertura es un cambio cuyo estado anterior es final.
+    /// </summary>
+    public async Task<List<FilaCategoria>> ObtenerResolucionPorCategoriaAsync(DateTime? desde, DateTime? hastaExclusivo, int? categoriaId)
+    {
+        var lista = new List<FilaCategoria>();
+        await using var conexion = await AbrirConexionAsync();
+        await using var comando = new MySqlCommand(
+            @"SELECT c.id, c.nombre,
+                     COUNT(t.id) AS creados,
+                     COUNT(CASE WHEN e.es_final = 0 THEN 1 END) AS pendientes,
+                     COUNT(CASE WHEN e.es_final = 1 THEN 1 END) AS cerrados,
+                     COALESCE(SUM(r.reaperturas), 0) AS reaperturas,
+                     AVG(CASE WHEN t.fecha_cierre IS NOT NULL
+                              THEN TIMESTAMPDIFF(MINUTE, t.fecha_creacion, t.fecha_cierre) END) / 1440 AS dias_promedio
+              FROM categorias c
+              LEFT JOIN tickets t ON t.categoria_id = c.id
+                   AND (@desde IS NULL OR t.fecha_creacion >= @desde)
+                   AND (@hasta IS NULL OR t.fecha_creacion < @hasta)
+              LEFT JOIN estados e ON e.id = t.estado_id
+              LEFT JOIN (SELECT x.ticket_id, COUNT(*) AS reaperturas
+                         FROM cambios_estado x
+                         INNER JOIN estados ea ON ea.id = x.estado_anterior_id
+                         WHERE ea.es_final = 1
+                         GROUP BY x.ticket_id) r ON r.ticket_id = t.id
+              WHERE (@categoriaId IS NULL OR c.id = @categoriaId)
+              GROUP BY c.id, c.nombre
+              ORDER BY creados DESC, c.nombre", conexion);
+        comando.Parameters.AddWithValue("@desde", Valor(desde));
+        comando.Parameters.AddWithValue("@hasta", Valor(hastaExclusivo));
+        comando.Parameters.AddWithValue("@categoriaId", Valor(categoriaId));
+        await using var lector = await comando.ExecuteReaderAsync();
+        while (await lector.ReadAsync())
+            lista.Add(new FilaCategoria(lector.GetInt32(0), lector.GetString(1),
+                Convert.ToInt32(lector.GetValue(2)), Convert.ToInt32(lector.GetValue(3)),
+                Convert.ToInt32(lector.GetValue(4)), Convert.ToInt32(lector.GetValue(5)),
+                lector.IsDBNull(6) ? null : Convert.ToDouble(lector.GetValue(6))));
+        return lista;
+    }
+
+    /// <summary>Reporte 2 (detalle): los tickets creados en el periodo, con su cantidad de reaperturas.</summary>
+    public async Task<List<FilaTicketReporte>> ObtenerTicketsDelPeriodoAsync(DateTime? desde, DateTime? hastaExclusivo, int? categoriaId)
+    {
+        var lista = new List<FilaTicketReporte>();
+        await using var conexion = await AbrirConexionAsync();
+        await using var comando = new MySqlCommand(
+            @"SELECT t.id, t.titulo, c.nombre, t.prioridad, e.nombre, t.fecha_creacion, t.fecha_cierre,
+                     (SELECT COUNT(*) FROM cambios_estado x
+                      INNER JOIN estados ea ON ea.id = x.estado_anterior_id
+                      WHERE x.ticket_id = t.id AND ea.es_final = 1) AS reaperturas
+              FROM tickets t
+              INNER JOIN categorias c ON c.id = t.categoria_id
+              INNER JOIN estados e ON e.id = t.estado_id
+              WHERE (@desde IS NULL OR t.fecha_creacion >= @desde)
+                AND (@hasta IS NULL OR t.fecha_creacion < @hasta)
+                AND (@categoriaId IS NULL OR t.categoria_id = @categoriaId)
+              ORDER BY t.fecha_creacion, t.id", conexion);
+        comando.Parameters.AddWithValue("@desde", Valor(desde));
+        comando.Parameters.AddWithValue("@hasta", Valor(hastaExclusivo));
+        comando.Parameters.AddWithValue("@categoriaId", Valor(categoriaId));
+        await using var lector = await comando.ExecuteReaderAsync();
+        while (await lector.ReadAsync())
+            lista.Add(new FilaTicketReporte(lector.GetInt32(0), lector.GetString(1), lector.GetString(2),
+                lector.GetString(3), lector.GetString(4), lector.GetDateTime(5),
+                lector.IsDBNull(6) ? null : lector.GetDateTime(6), Convert.ToInt32(lector.GetValue(7))));
+        return lista;
+    }
+
+
     private static Ticket Mapear(MySqlDataReader lector)
     {
         return Ticket.Reconstruir(
