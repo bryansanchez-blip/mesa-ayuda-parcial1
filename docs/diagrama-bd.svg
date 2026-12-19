@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 672" width="1120" height="672" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1120" height="672" fill="#ffffff"/>
+<text x="560.0" y="24" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2933">Base de datos mesa_ayuda — diagrama entidad-relación</text>
+<polyline points="280,95 410,95" fill="none" stroke="#52606d" stroke-width="1.8"/>
+<text x="292" y="88" text-anchor="start" font-size="13" font-weight="700" fill="#b45309">1</text>
+<text x="398" y="88" text-anchor="end" font-size="13" font-weight="700" fill="#b45309">0..N</text>
+<text x="345" y="114" text-anchor="middle" font-size="11.5" font-style="italic" fill="#3e4c59">clasifica</text>
+<polyline points="840,95 710,95" fill="none" stroke="#52606d" stroke-width="1.8"/>
+<text x="828" y="88" text-anchor="end" font-size="13" font-weight="700" fill="#b45309">0..1</text>
+<text x="722" y="88" text-anchor="start" font-size="13" font-weight="700" fill="#b45309">0..N</text>
+<text x="775" y="114" text-anchor="middle" font-size="11.5" font-style="italic" fill="#3e4c59">responsable actual</text>
+<polyline points="155,380 155,200 410,200" fill="none" stroke="#52606d" stroke-width="1.8"/>
+<text x="166" y="372" text-anchor="start" font-size="13" font-weight="700" fill="#b45309">1</text>
+<text x="398" y="193" text-anchor="end" font-size="13" font-weight="700" fill="#b45309">0..N</text>
+<text x="285" y="192" text-anchor="middle" font-size="11.5" font-style="italic" fill="#3e4c59">estado actual</text>
+<polyline points="560,268 560,380" fill="none" stroke="#52606d" stroke-width="1.8"/>
+<text x="572" y="284" text-anchor="start" font-size="13" font-weight="700" fill="#b45309">1</text>
+<text x="572" y="372" text-anchor="start" font-size="13" font-weight="700" fill="#b45309">0..N</text>
+<text x="630" y="325" text-anchor="middle" font-size="11.5" font-style="italic" fill="#3e4c59">historial de cambios</text>
+<polyline points="710,250 775,250 775,432 840,432" fill="none" stroke="#52606d" stroke-width="1.8"/>
+<text x="722" y="243" text-anchor="start" font-size="13" font-weight="700" fill="#b45309">1</text>
+<text x="828" y="425" text-anchor="end" font-size="13" font-weight="700" fill="#b45309">0..N</text>
+<text x="783" y="340" text-anchor="start" font-size="11.5" font-style="italic" fill="#3e4c59">comentarios</text>
+<polyline points="280,440 410,440" fill="none" stroke="#52606d" stroke-width="1.8"/>
+<text x="292" y="433" text-anchor="start" font-size="13" font-weight="700" fill="#b45309">1</text>
+<text x="398" y="433" text-anchor="end" font-size="13" font-weight="700" fill="#b45309">0..N</text>
+<text x="345" y="458" text-anchor="middle" font-size="11.5" font-style="italic" fill="#3e4c59">estado_anterior_id</text>
+<polyline points="280,500 410,500" fill="none" stroke="#52606d" stroke-width="1.8"/>
+<text x="292" y="493" text-anchor="start" font-size="13" font-weight="700" fill="#b45309">1</text>
+<text x="398" y="493" text-anchor="end" font-size="13" font-weight="700" fill="#b45309">0..N</text>
+<text x="345" y="518" text-anchor="middle" font-size="11.5" font-style="italic" fill="#3e4c59">estado_nuevo_id</text>
+<rect x="30" y="40" width="250" height="74" rx="6" fill="#ffffff" stroke="#3e4c59" stroke-width="1.6"/>
+<path d="M30,70 L30,46 Q30,40 36,40 L274,40 Q280,40 280,46 L280,70 Z" fill="#1d4ed8"/>
+<text x="155.0" y="60" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">categorias</text>
+<text x="40" y="85" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="70" y="85" font-size="12.5" fill="#1f2933">id</text>
+<text x="270" y="85" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<rect x="31" y="92" width="248" height="22" fill="#f1f5f9"/>
+<text x="40" y="107" font-size="11" font-weight="700" fill="#6d28d9">UQ</text>
+<text x="70" y="107" font-size="12.5" fill="#1f2933">nombre</text>
+<text x="270" y="107" text-anchor="end" font-size="11.5" fill="#616e7c">VARCHAR(50)</text>
+<rect x="410" y="40" width="300" height="228" rx="6" fill="#ffffff" stroke="#3e4c59" stroke-width="1.6"/>
+<path d="M410,70 L410,46 Q410,40 416,40 L704,40 Q710,40 710,46 L710,70 Z" fill="#1d4ed8"/>
+<text x="560.0" y="60" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">tickets</text>
+<text x="420" y="85" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="450" y="85" font-size="12.5" fill="#1f2933">id</text>
+<text x="700" y="85" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<rect x="411" y="92" width="298" height="22" fill="#f1f5f9"/>
+<text x="420" y="107" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="450" y="107" font-size="12.5" fill="#1f2933">titulo</text>
+<text x="700" y="107" text-anchor="end" font-size="11.5" fill="#616e7c">VARCHAR(100)</text>
+<text x="420" y="129" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="450" y="129" font-size="12.5" fill="#1f2933">descripcion</text>
+<text x="700" y="129" text-anchor="end" font-size="11.5" fill="#616e7c">TEXT</text>
+<rect x="411" y="136" width="298" height="22" fill="#f1f5f9"/>
+<text x="420" y="151" font-size="11" font-weight="700" fill="#047857">FK</text>
+<text x="450" y="151" font-size="12.5" fill="#1f2933">categoria_id</text>
+<text x="700" y="151" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<text x="420" y="173" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="450" y="173" font-size="12.5" fill="#1f2933">prioridad</text>
+<text x="700" y="173" text-anchor="end" font-size="11.5" fill="#616e7c">VARCHAR(10)</text>
+<rect x="411" y="180" width="298" height="22" fill="#f1f5f9"/>
+<text x="420" y="195" font-size="11" font-weight="700" fill="#047857">FK</text>
+<text x="450" y="195" font-size="12.5" fill="#1f2933">estado_id</text>
+<text x="700" y="195" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<text x="420" y="217" font-size="11" font-weight="700" fill="#047857">FK</text>
+<text x="450" y="217" font-size="12.5" fill="#1f2933">tecnico_id</text>
+<text x="700" y="217" text-anchor="end" font-size="11.5" fill="#616e7c">INT  NULL</text>
+<rect x="411" y="224" width="298" height="22" fill="#f1f5f9"/>
+<text x="420" y="239" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="450" y="239" font-size="12.5" fill="#1f2933">fecha_creacion</text>
+<text x="700" y="239" text-anchor="end" font-size="11.5" fill="#616e7c">DATETIME</text>
+<text x="420" y="261" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="450" y="261" font-size="12.5" fill="#1f2933">fecha_cierre</text>
+<text x="700" y="261" text-anchor="end" font-size="11.5" fill="#616e7c">DATETIME  NULL</text>
+<rect x="840" y="40" width="250" height="118" rx="6" fill="#ffffff" stroke="#3e4c59" stroke-width="1.6"/>
+<path d="M840,70 L840,46 Q840,40 846,40 L1084,40 Q1090,40 1090,46 L1090,70 Z" fill="#1d4ed8"/>
+<text x="965.0" y="60" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">tecnicos</text>
+<text x="850" y="85" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="880" y="85" font-size="12.5" fill="#1f2933">id</text>
+<text x="1080" y="85" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<rect x="841" y="92" width="248" height="22" fill="#f1f5f9"/>
+<text x="850" y="107" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="880" y="107" font-size="12.5" fill="#1f2933">nombre</text>
+<text x="1080" y="107" text-anchor="end" font-size="11.5" fill="#616e7c">VARCHAR(80)</text>
+<text x="850" y="129" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="880" y="129" font-size="12.5" fill="#1f2933">especialidad</text>
+<text x="1080" y="129" text-anchor="end" font-size="11.5" fill="#616e7c">VARCHAR(60)</text>
+<rect x="841" y="136" width="248" height="22" fill="#f1f5f9"/>
+<text x="850" y="151" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="880" y="151" font-size="12.5" fill="#1f2933">activo</text>
+<text x="1080" y="151" text-anchor="end" font-size="11.5" fill="#616e7c">TINYINT(1)</text>
+<rect x="30" y="380" width="250" height="140" rx="6" fill="#ffffff" stroke="#3e4c59" stroke-width="1.6"/>
+<path d="M30,410 L30,386 Q30,380 36,380 L274,380 Q280,380 280,386 L280,410 Z" fill="#1d4ed8"/>
+<text x="155.0" y="400" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">estados</text>
+<text x="40" y="425" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="70" y="425" font-size="12.5" fill="#1f2933">id</text>
+<text x="270" y="425" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<rect x="31" y="432" width="248" height="22" fill="#f1f5f9"/>
+<text x="40" y="447" font-size="11" font-weight="700" fill="#6d28d9">UQ</text>
+<text x="70" y="447" font-size="12.5" fill="#1f2933">nombre</text>
+<text x="270" y="447" text-anchor="end" font-size="11.5" fill="#616e7c">VARCHAR(30)</text>
+<text x="40" y="469" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="70" y="469" font-size="12.5" fill="#1f2933">es_inicial</text>
+<text x="270" y="469" text-anchor="end" font-size="11.5" fill="#616e7c">TINYINT(1)</text>
+<rect x="31" y="476" width="248" height="22" fill="#f1f5f9"/>
+<text x="40" y="491" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="70" y="491" font-size="12.5" fill="#1f2933">es_final</text>
+<text x="270" y="491" text-anchor="end" font-size="11.5" fill="#616e7c">TINYINT(1)</text>
+<text x="40" y="513" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="70" y="513" font-size="12.5" fill="#1f2933">es_reapertura</text>
+<text x="270" y="513" text-anchor="end" font-size="11.5" fill="#616e7c">TINYINT(1)</text>
+<rect x="410" y="380" width="300" height="162" rx="6" fill="#ffffff" stroke="#3e4c59" stroke-width="1.6"/>
+<path d="M410,410 L410,386 Q410,380 416,380 L704,380 Q710,380 710,386 L710,410 Z" fill="#1d4ed8"/>
+<text x="560.0" y="400" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">cambios_estado</text>
+<text x="420" y="425" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="450" y="425" font-size="12.5" fill="#1f2933">id</text>
+<text x="700" y="425" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<rect x="411" y="432" width="298" height="22" fill="#f1f5f9"/>
+<text x="420" y="447" font-size="11" font-weight="700" fill="#047857">FK</text>
+<text x="450" y="447" font-size="12.5" fill="#1f2933">ticket_id</text>
+<text x="700" y="447" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<text x="420" y="469" font-size="11" font-weight="700" fill="#047857">FK</text>
+<text x="450" y="469" font-size="12.5" fill="#1f2933">estado_anterior_id</text>
+<text x="700" y="469" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<rect x="411" y="476" width="298" height="22" fill="#f1f5f9"/>
+<text x="420" y="491" font-size="11" font-weight="700" fill="#047857">FK</text>
+<text x="450" y="491" font-size="12.5" fill="#1f2933">estado_nuevo_id</text>
+<text x="700" y="491" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<text x="420" y="513" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="450" y="513" font-size="12.5" fill="#1f2933">fecha_cambio</text>
+<text x="700" y="513" text-anchor="end" font-size="11.5" fill="#616e7c">DATETIME</text>
+<rect x="411" y="520" width="298" height="22" fill="#f1f5f9"/>
+<text x="420" y="535" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="450" y="535" font-size="12.5" fill="#1f2933">motivo</text>
+<text x="700" y="535" text-anchor="end" font-size="11.5" fill="#616e7c">VARCHAR(500)</text>
+<rect x="840" y="380" width="250" height="118" rx="6" fill="#ffffff" stroke="#3e4c59" stroke-width="1.6"/>
+<path d="M840,410 L840,386 Q840,380 846,380 L1084,380 Q1090,380 1090,386 L1090,410 Z" fill="#1d4ed8"/>
+<text x="965.0" y="400" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">comentarios</text>
+<text x="850" y="425" font-size="11" font-weight="700" fill="#b45309">PK</text>
+<text x="880" y="425" font-size="12.5" fill="#1f2933">id</text>
+<text x="1080" y="425" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<rect x="841" y="432" width="248" height="22" fill="#f1f5f9"/>
+<text x="850" y="447" font-size="11" font-weight="700" fill="#047857">FK</text>
+<text x="880" y="447" font-size="12.5" fill="#1f2933">ticket_id</text>
+<text x="1080" y="447" text-anchor="end" font-size="11.5" fill="#616e7c">INT</text>
+<text x="850" y="469" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="880" y="469" font-size="12.5" fill="#1f2933">texto</text>
+<text x="1080" y="469" text-anchor="end" font-size="11.5" fill="#616e7c">TEXT</text>
+<rect x="841" y="476" width="248" height="22" fill="#f1f5f9"/>
+<text x="850" y="491" font-size="11" font-weight="700" fill="#1f2933"></text>
+<text x="880" y="491" font-size="12.5" fill="#1f2933">fecha_registro</text>
+<text x="1080" y="491" text-anchor="end" font-size="11.5" fill="#616e7c">DATETIME</text>
+<rect x="30" y="572" width="1060" height="84" rx="6" fill="#f8fafc" stroke="#cbd2d9"/>
+<text x="44" y="592" font-size="12" fill="#1f2933"><tspan font-weight="700" fill="#b45309">PK</tspan> llave primaria     <tspan font-weight="700" fill="#047857">FK</tspan> llave foránea     <tspan font-weight="700" fill="#6d28d9">UQ</tspan> valor único     NULL = campo opcional.</text>
+<text x="44" y="610" font-size="12" fill="#1f2933">Todas las llaves foráneas usan RESTRICT: no se puede borrar lo que otros registros todavía usan.</text>
+<text x="44" y="628" font-size="12" fill="#1f2933">Cada número indica cuántos registros de la tabla de ese extremo se relacionan con un registro de la otra tabla:</text>
+<text x="44" y="646" font-size="12" fill="#1f2933">1 = exactamente uno,   0..1 = uno o ninguno,   0..N = ninguno o varios.</text>
+</svg>
