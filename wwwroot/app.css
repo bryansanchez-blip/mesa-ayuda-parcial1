@@ -36,3 +36,17 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .etiqueta.cerrado { background: #e4e7eb; color: #3e4c59; }
 .confirmacion { margin-top: 1rem; padding: .75rem; border: 1px solid #fca5a5; background: #fef2f2; border-radius: 8px; }
 .confirmacion button { margin-right: .5rem; }
+.contadores { flex-wrap: wrap; }
+.contadores .por-estado { color: #616e7c; }
+.subpanel { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid #e4e7eb; }
+.subpanel h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.subpanel label { display: flex; flex-direction: column; font-size: .85rem; gap: .25rem; margin-top: .5rem; }
+.fila { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.fila select { flex: 1 1 12rem; min-width: 0; }
+.lista-seguimiento { list-style: none; margin: 0 0 .5rem; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.lista-seguimiento li { background: #f8fafc; border: 1px solid #e4e7eb; border-radius: 6px; padding: .5rem .75rem; font-size: .9rem; }
+.lista-seguimiento small { display: block; color: #616e7c; }
+.lista-seguimiento .tipo { font-weight: 600; }
+.etiqueta {
+    white-space: nowrap;
+}
